@@ -29,8 +29,9 @@ Replace `APP_NAME` with your target application, you might need to experiment wi
 as an example I got Firefox working like this: (I created a new Profile here that is seperate from my regular firefox)
 ```bash
 ./start.sh "firefox --new-instance --profile ~/firefox_isolated_profile"
-```
-
+``` 
+Here is an example using firefox and cookieclicker:
+<img width="1080" height="608" alt="output" src="https://github.com/user-attachments/assets/44812153-926c-4276-ac30-a87cc814462f" />
 
 ### 3. Record and run clicks
 1. Focus the `vncviewer` window and hover over your target positions, pressing **`F4`** to record each click location.
