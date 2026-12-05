@@ -42,7 +42,7 @@ Here is an example using firefox and cookieclicker:
 | Key | Action |
 | :--- | :--- |
 | **`F4`** | Record cursor position |
-| **`F6`** | Save current positions and config to `save.ini` |
+| **`F6`** | Save current positions to `save.ini` |
 | **`F7`** | Load positions and config from `save.ini` |
 | **`F8`** | Start / Stop clicking |
 | **`F9`** | Clear recorded positions |
