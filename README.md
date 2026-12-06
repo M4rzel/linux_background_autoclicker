@@ -1,17 +1,12 @@
 # linux_background_autoclicker
-Background auto-clicker for Linux. Runs apps inside a headless Sway session to automate clicks across multiple coordinates without taking over your physical cursor.
-
-This is more of a Workaround for an autoklicker.
+Background multi-point auto-clicker for Linux. Runs apps inside a headless Sway session to automate clicks across multiple coordinates without taking over your physical cursor.
 
 ## Requirements
 
-Install the required packages and add your user to the `input` group (you may need to log out and back in for group changes to take effect or restart your PC):
-
-(you could probably skip the input group thing, if you dont want keybindings and replace it with CLI inputs)
+Install the required packages:
 
 ```bash
-sudo pacman -S sway wayvnc tigervnc python-evdev slurp
-sudo usermod -aG input $USER
+sudo pacman -S sway wayvnc tigervnc slurp
 ```
 
 ---
@@ -31,22 +26,16 @@ as an example I got Firefox working like this: (I created a new Profile here tha
 ./start.sh "firefox --new-instance --profile ~/firefox_isolated_profile"
 ``` 
 Here is an example using firefox and cookieclicker:
-<img width="1080" height="608" alt="output" src="https://github.com/user-attachments/assets/44812153-926c-4276-ac30-a87cc814462f" />
+<img width="1080" height="465" alt="output" src="https://github.com/user-attachments/assets/73b1b9cd-042c-45e2-ab49-4c5dbbe72d3f" />
 
 ### 3. Record and run clicks
-1. Focus the `vncviewer` window and hover over your target positions, pressing **`F4`** to record each click location.
-2. When you are ready, press **`F8`** to start clicking.
+1. After starting the Program press enter on the option `Record current cursor position`, then focus the `vncviewer` window and hover over your target positions and press your left mouse button.
+2. When you have selected all the Points, go to `Toggle Autoclicker (Start/Stop)` and press enter.
+
 
 ### Controls
 
-| Key | Action |
-| :--- | :--- |
-| **`F4`** | Record cursor position |
-| **`F6`** | Save current positions to `save.ini` |
-| **`F7`** | Load positions and config from `save.ini` |
-| **`F8`** | Start / Stop clicking |
-| **`F9`** | Clear recorded positions |
-| **`F10`** | Toggle VNC & Monitor *(Note: May not work on games that require DPMS to stay active)* |
+<img width="368" height="229" alt="Screenshot_20261206_193913" src="https://github.com/user-attachments/assets/092873c7-9257-4a68-a80d-724d95725164" />
 
 ### Config
 `start.sh`:
@@ -64,15 +53,6 @@ CLICK_INTERVAL = 0.1        # Pause between full click cycles in seconds
 MOVE_DELAY = 0           # put 0.002 for 2ms pause after moving cursor 
 AUTO_LOAD_ON_STARTUP = False  # Automatically load save.ini when script starts
 OPEN_VIEWER_ON_START = True  # Set to False to start with virtual monitor already powered off
-
-# Keybindings 
-# from evdev import ecodes as e
-RECORD_KEY = e.KEY_F4
-SAVE_KEY = e.KEY_F6
-LOAD_KEY = e.KEY_F7
-TOGGLE_KEY = e.KEY_F8
-CLEAR_KEY = e.KEY_F9
-VIEWER_KEY = e.KEY_F10
 ```
 ---
 
