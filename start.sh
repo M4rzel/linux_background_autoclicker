@@ -63,8 +63,5 @@ VNC_PID=$!
 while [ ! -S /tmp/wayvnc_bg.sock ]; do sleep 0.05; done
 
 # 4. Launch Python clicker with HEADLESS_SWAYSOCK exported so F10 controls monitor power
-HEADLESS_SWAYSOCK="$HEADLESS_SWAYSOCK" WAYLAND_DISPLAY="$NESTED_DISPLAY" python3 "$SCRIPT_DIR/klicker.py" &
+HEADLESS_SWAYSOCK="$HEADLESS_SWAYSOCK" WAYLAND_DISPLAY="$NESTED_DISPLAY" python3 "$SCRIPT_DIR/klicker.py"
 PY_PID=$!
-
-echo "Background session active! Press [F10] anytime to open/close VNC Viewer, or Ctrl+C here to quit."
-wait $SWAY_PID

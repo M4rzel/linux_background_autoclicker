@@ -8,8 +8,7 @@ import subprocess
 import sys
 import threading
 import time
-import evdev
-from evdev import ecodes as e
+import curses
 
 # --- CONFIGURATION ---
 CLICK_INTERVAL = 0.1        # Pause between full click cycles in seconds
@@ -19,13 +18,6 @@ OPEN_VIEWER_ON_START = True  # Set to False to start with virtual monitor alread
 
 SAVE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "save.ini")
 HEADLESS_SWAYSOCK = os.environ.get("HEADLESS_SWAYSOCK", "")
-
-RECORD_KEY = e.KEY_F4
-SAVE_KEY = e.KEY_F6
-LOAD_KEY = e.KEY_F7
-TOGGLE_KEY = e.KEY_F8
-CLEAR_KEY = e.KEY_F9
-VIEWER_KEY = e.KEY_F10
 # ---------------------
 
 saved_points = []
@@ -138,29 +130,29 @@ def toggle_vnc_viewer():
 
 def save_points_to_ini():
     if not saved_points:
-        print("Nothing to save! Record points with [F4] first.")
-        return
+        return "ERROR: Nothing to save! Record points with [F4] first."
+        
     config = configparser.ConfigParser()
     config["POINTS"] = {f"point_{i+1}": f"{x},{y}" for i, (x, y) in enumerate(saved_points)}
     with open(SAVE_FILE, "w", encoding="utf-8") as f:
         config.write(f)
-    print(f"Saved {len(saved_points)} point(s) to {SAVE_FILE}")
+    return f"Saved {len(saved_points)} point(s) to {SAVE_FILE}"
 
 
 def load_points_from_ini():
     global clicking
     if not os.path.exists(SAVE_FILE):
-        return
+        return f"ERROR: {SAVE_FILE} doesnt exist!"
     config = configparser.ConfigParser()
     config.read(SAVE_FILE, encoding="utf-8")
     if "POINTS" not in config:
-        return
+        return "ERROR: Check SAVE_FILE syntax (ini)"
     sorted_keys = sorted(config["POINTS"].keys(), key=lambda k: int(k.split("_")[1]))
     loaded = [tuple(map(int, config["POINTS"][k].split(","))) for k in sorted_keys]
     clicking = False
     saved_points.clear()
     saved_points.extend(loaded)
-    print(f"Loaded {len(saved_points)} point(s) from save.ini: {saved_points}")
+    return f"Loaded {len(saved_points)} point(s) from save.ini: {saved_points}"
 
 
 def get_exact_cursor_pos():
@@ -227,44 +219,131 @@ else:
 
 threading.Thread(target=click_loop, daemon=True).start()
 
-devices = [evdev.InputDevice(path) for path in evdev.list_devices()]
-keyboards = [dev for dev in devices if e.EV_KEY in dev.capabilities() and e.KEY_F8 in dev.capabilities()[e.EV_KEY]]
+# --- Color Customization ---
+# Available built-in colors:
+# COLOR_BLACK, COLOR_RED, COLOR_GREEN, COLOR_YELLOW,
+# COLOR_BLUE, COLOR_MAGENTA, COLOR_CYAN, COLOR_WHITE
+# (Use -1 for your terminal's default transparent background)
+def init_colors():
+    curses.start_color()
+    curses.use_default_colors()
 
-if not keyboards:
-    print("Error: No keyboards found! Make sure you are in the 'input' group.")
-    sys.exit(1)
+    # Pair 1: Highlighted menu selection (Text, Background)
+    curses.init_pair(1, curses.COLOR_WHITE, curses.COLOR_CYAN)
 
-devices_map = {dev.fd: dev for dev in keyboards}
-print("Controls: [F4] Record | [F6] Save INI | [F7] Load INI | [F8] Start/Stop | [F9] Clear | [F10] Toggle VNC & Monitor")
+    # Pair 2: Header / Borders
+    curses.init_pair(2, curses.COLOR_CYAN, -1)
+
+    # Pair 3: Status RUNNING
+    curses.init_pair(3, curses.COLOR_GREEN, -1)
+
+    # Pair 4: Status STOPPED / Warnings
+    curses.init_pair(4, curses.COLOR_RED, -1)
+
+    # Pair 5: Log message text
+    curses.init_pair(5, curses.COLOR_YELLOW, -1)
+
+# --- Curses Arrow-Key Menu ---
+MENU_OPTIONS = [
+    "Record current cursor position",
+    "Save points to .ini",
+    "Load points from .ini",
+    "Toggle Autoclicker (Start/Stop)",
+    "Clear all points",
+    "Toggle VNC Viewer",
+    "Exit",
+]
+
+def menu_loop(stdscr):
+    global clicking, running
+
+    curses.curs_set(0)  # Hide blinking cursor
+    init_colors()
+
+    current_idx = 0
+    status_msg = "Use UP/DOWN arrows and ENTER to select."
+
+    while running:
+        stdscr.clear()
+
+        # Header
+        stdscr.addstr(0, 0, "=" * 44, curses.color_pair(2))
+        stdscr.addstr(1, 0, " AUTOCLICKER CLI  |  Status: ", curses.color_pair(2) | curses.A_BOLD)
+
+        if clicking:
+            stdscr.addstr("RUNNING", curses.color_pair(3) | curses.A_BOLD)
+        else:
+            stdscr.addstr("STOPPED", curses.color_pair(4) | curses.A_BOLD)
+
+        stdscr.addstr(2, 0, f" Saved Points: {len(saved_points)} {saved_points}", curses.color_pair(2))
+        stdscr.addstr(3, 0, "=" * 44, curses.color_pair(2))
+
+        # Render Menu Items
+        for idx, label in enumerate(MENU_OPTIONS):
+            y = 5 + idx
+            if idx == current_idx:
+                stdscr.addstr(y, 2, f"> {label} ", curses.color_pair(1) | curses.A_BOLD)
+            else:
+                stdscr.addstr(y, 2, f"  {label}")
+
+        # Footer / Feedback Message
+        stdscr.addstr(5 + len(MENU_OPTIONS) + 1, 0, "-" * 44, curses.color_pair(2))
+        stdscr.addstr(5 + len(MENU_OPTIONS) + 2, 0, "Log: ", curses.A_BOLD)
+        stdscr.addstr(status_msg, curses.color_pair(5))
+        stdscr.refresh()
+
+        # Wait for Key Press
+        key = stdscr.getch()
+
+        if key == curses.KEY_UP:
+            current_idx = (current_idx - 1) % len(MENU_OPTIONS)
+        elif key == curses.KEY_DOWN:
+            current_idx = (current_idx + 1) % len(MENU_OPTIONS)
+        elif key in (curses.KEY_ENTER, 10, 13):
+            match current_idx:
+                case 0:  # Record
+                    stdscr.addstr(5 + len(MENU_OPTIONS) + 2, 0, "Log: ", curses.A_BOLD)
+                    stdscr.addstr("Move cursor to target...", curses.color_pair(5))
+                    stdscr.refresh()
+                    pos = get_exact_cursor_pos()
+                    if pos:
+                        saved_points.append(pos)
+                        status_msg = f"Recorded point #{len(saved_points)}: {pos}"
+                case 1:  # Save
+                    status_msg = save_points_to_ini()
+                case 2:  # Load
+                    status_msg = load_points_from_ini()
+                case 3:  # Toggle Autoclicker
+                    if not saved_points:
+                        status_msg = "No points recorded! Record or load first."
+                    else:
+                        clicking = not clicking
+                        status_msg = f"Autoclicker: {'RUNNING' if clicking else 'STOPPED'}"
+                case 4:  # Clear
+                    clicking = False
+                    saved_points.clear()
+                    status_msg = "Cleared all points."
+                case 5:  # Toggle VNC
+                    toggle_vnc_viewer()
+                    status_msg = "VNC Viewer Toggled."
+                case 6:  # Exit
+                    print("Exiting...")
+                    clicking = False
+                    running = False
+                    if viewer_proc is not None and viewer_proc.poll() is None:
+                        viewer_proc.terminate()
+        elif key == ord("q"):
+            print("Exiting...")
+            clicking = False
+            running = False
+            if viewer_proc is not None and viewer_proc.poll() is None:
+                viewer_proc.terminate()
 
 try:
-    while running:
-        r, _, _ = select.select(devices_map, [], [], 0.1)
-        for fd in r:
-            for event in devices_map[fd].read():
-                if event.type == e.EV_KEY and event.value == 1:
-                    if event.code == RECORD_KEY:
-                        pos = get_exact_cursor_pos()
-                        if pos:
-                            saved_points.append(pos)
-                            print(f"Recorded point #{len(saved_points)}: {pos}")
-                    elif event.code == SAVE_KEY:
-                        save_points_to_ini()
-                    elif event.code == LOAD_KEY:
-                        load_points_from_ini()
-                    elif event.code == TOGGLE_KEY:
-                        if not saved_points:
-                            print("No points recorded! Hover inside vncviewer and press [F4] first.")
-                        else:
-                            clicking = not clicking
-                            print(f"Autoclicker: {'RUNNING' if clicking else 'STOPPED'}")
-                    elif event.code == CLEAR_KEY:
-                        clicking = False
-                        saved_points.clear()
-                        print("Cleared all points.")
-                    elif event.code == VIEWER_KEY:
-                        toggle_vnc_viewer()
+    curses.wrapper(menu_loop)
 except KeyboardInterrupt:
+    print("Exiting...")
+    clicking = False
     running = False
     if viewer_proc is not None and viewer_proc.poll() is None:
         viewer_proc.terminate()
