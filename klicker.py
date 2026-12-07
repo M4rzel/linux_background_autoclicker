@@ -130,7 +130,7 @@ def toggle_vnc_viewer():
 
 def save_points_to_ini():
     if not saved_points:
-        return "ERROR: Nothing to save! Record points with [F4] first."
+        return "ERROR: Nothing to save! Record points first."
         
     config = configparser.ConfigParser()
     config["POINTS"] = {f"point_{i+1}": f"{x},{y}" for i, (x, y) in enumerate(saved_points)}
