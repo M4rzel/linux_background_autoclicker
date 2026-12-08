@@ -25,7 +25,7 @@ For Steam Games:
 ```bash
 ./start.sh "steam -applaunch <APP_ID>"
 ```
-and put `/path/to/sway-gamescope-wrapper.sh %command%` in your steam Launch options for the game
+and put `/path/to/steam-wrapper.sh %command%` in your steam Launch options for the game
 
 as an example I got Firefox working like this: (I created a new Profile here that is seperate from my regular firefox)
 ```bash

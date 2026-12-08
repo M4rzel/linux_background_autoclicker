@@ -5,7 +5,7 @@ if [ $# == 0 ]; then
     echo "$0 \"your App starting options\""
     echo "For steam games: $0 \"steam -applaunch <APP_ID>\""
     echo "and put the following command in your steam Launch options for the game:"
-    echo $(realpath sway-gamescope-wrapper.sh)" %command%"
+    echo $(realpath steam-wrapper.sh)" %command%"
     exit 1
 fi
 
@@ -78,7 +78,8 @@ for i in {1..20}; do
     sleep 0.1
 done
 
-printf 'export WAYLAND_DISPLAY=%q\nexport DISPLAY=:%q\n' "$NESTED_DISPLAY" "$XDISPLAY" > /tmp/sway-vnc.env
+# get the display and unset the Wayland display you could alternatively add unset WAYLAND_DISPLAY too steam-wrapper.sh
+printf 'export WAYLAND_DISPLAY=\nexport DISPLAY=:%q\n' "$XDISPLAY" > /tmp/sway-vnc.env
 
 # Find Sway's exact IPC socket for this PID so klicker.py can toggle DPMS on/off
 HEADLESS_SWAYSOCK="$XDG_RUNTIME_DIR/sway-ipc.$(id -u).${SWAY_PID}.sock"
