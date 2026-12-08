@@ -4,7 +4,8 @@
 if [ $# == 0 ]; then
     echo "$0 \"your App starting options\""
     echo "For steam games: $0 \"steam -applaunch <APP_ID>\""
-    echo "and put /path/to/sway-gamescope-wrapper.sh %command% in your steam Launch options for the game"
+    echo "and put the following command in your steam Launch options for the game:"
+    echo $(realpath sway-gamescope-wrapper.sh)" %command%"
     exit 1
 fi
 
