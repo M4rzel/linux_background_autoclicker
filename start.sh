@@ -1,5 +1,4 @@
 #!/bin/bash
-#WAYLAND_DISPLAY=wayland-2 DISPLAY=:2 gamescope -W 1280 -H 720 -- %command%
 #ls -lt $XDG_RUNTIME_DIR/wayland-* /tmp/.X11-unix/
 
 if [ $# == 0 ]; then
@@ -35,15 +34,23 @@ trap cleanup SIGINT SIGTERM EXIT
 
 # 1. Create Sway Config
 cat << EOF > "$SWAY_CONF"
+xwayland enable
 output HEADLESS-1 resolution $RESOLUTION
 default_border none
+default_floating_border none
+hide_edge_borders both
+for_window [class=".*"] fullscreen enable
+for_window [app_id=".*"] fullscreen enable
 
 exec $APP_CMD
 EOF
 
-# 2. Start Headless Sway & detect both its Wayland socket and IPC socket
+# 2. Start Headless Sway & detect both its Wayland socket and XWayland socket
 BEFORE_SOCKETS=$(ls "$XDG_RUNTIME_DIR"/wayland-* 2>/dev/null | grep -v '\.lock')
-WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDER_DRM_DEVICE=/dev/dri/renderD128 sway --config "$SWAY_CONF" >/dev/null 2>&1 &
+BEFORE_XSOCKETS=$(ls /tmp/.X11-unix/X* 2>/dev/null)
+
+# Let wlroots pick the primary iGPU render node automatically on laptops
+WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 sway --config "$SWAY_CONF" >/dev/null 2>&1 &
 SWAY_PID=$!
 
 NESTED_DISPLAY=""
@@ -57,18 +64,29 @@ for i in {1..30}; do
     sleep 0.2
 done
 
-XDISPLAY=$(ls -t /tmp/.X11-unix/ | head -1)
-echo "WAYLAND_DISPLAY=$NESTED_DISPLAY DISPLAY=:$XDISPLAY" > /tmp/sway-vnc.env
+# Wait briefly for XWayland socket to spawn and strip the leading 'X'
+XDISPLAY=""
+for i in {1..20}; do
+    AFTER_XSOCKETS=$(ls /tmp/.X11-unix/X* 2>/dev/null)
+    NEW_XSOCKET=$(comm -13 <(echo "$BEFORE_XSOCKETS" | sort) <(echo "$AFTER_XSOCKETS" | sort) | head -n 1)
+    if [ -n "$NEW_XSOCKET" ]; then
+        XNAME=$(basename "$NEW_XSOCKET")
+        XDISPLAY="${XNAME#X}"
+        break
+    fi
+    sleep 0.1
+done
+
+printf 'export WAYLAND_DISPLAY=%q\nexport DISPLAY=:%q\n' "$NESTED_DISPLAY" "$XDISPLAY" > /tmp/sway-vnc.env
 
 # Find Sway's exact IPC socket for this PID so klicker.py can toggle DPMS on/off
 HEADLESS_SWAYSOCK="$XDG_RUNTIME_DIR/sway-ipc.$(id -u).${SWAY_PID}.sock"
 
 # 3. Start WayVNC
-#WAYLAND_DISPLAY=$NESTED_DISPLAY wayvnc -f 15 -S /tmp/wayvnc_bg.sock 127.0.0.1 $VNC_PORT >/dev/null 2>&1 &
 WAYLAND_DISPLAY=$NESTED_DISPLAY wayvnc -f $FPS -u /tmp/wayvnc_bg.sock >/dev/null 2>&1 &
 VNC_PID=$!
 while [ ! -S /tmp/wayvnc_bg.sock ]; do sleep 0.05; done
 
-# 4. Launch Python clicker with HEADLESS_SWAYSOCK exported so F10 controls monitor power
+# 4. Launch Python clicker with HEADLESS_SWAYSOCK exported so VNC Toggle controls monitor power
 HEADLESS_SWAYSOCK="$HEADLESS_SWAYSOCK" WAYLAND_DISPLAY="$NESTED_DISPLAY" python3 "$SCRIPT_DIR/klicker.py"
 PY_PID=$!
