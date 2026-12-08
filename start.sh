@@ -1,7 +1,11 @@
 #!/bin/bash
+#WAYLAND_DISPLAY=wayland-2 DISPLAY=:2 gamescope -W 1280 -H 720 -- %command%
+#ls -lt $XDG_RUNTIME_DIR/wayland-* /tmp/.X11-unix/
 
-if [ $# != 1 ]; then
+if [ $# == 0 ]; then
     echo "$0 \"your App starting options\""
+    echo "For steam games: $0 \"steam -applaunch <APP_ID>\""
+    echo "and put /path/to/sway-gamescope-wrapper.sh %command% in your steam Launch options for the game"
     exit 1
 fi
 
@@ -19,12 +23,12 @@ SWAY_CONF="$TMP_DIR/headless_sway.conf"
 
 pkill -f "headless_sway.conf" 2>/dev/null
 pkill -f "/tmp/wayvnc_bg.sock" 2>/dev/null
-rm -f /tmp/wayvnc_bg.sock
+rm -f /tmp/wayvnc_bg.sock /tmp/sway-vnc.env
 
 cleanup() {
     echo -e "\nShutting down klicker, WayVNC, and Sway..."
     kill $PY_PID $VNC_PID $SWAY_PID 2>/dev/null
-    rm -rf "$TMP_DIR" /tmp/wayvnc_bg.sock
+    rm -rf "$TMP_DIR" /tmp/wayvnc_bg.sock /tmp/sway-vnc.env
     exit 0
 }
 trap cleanup SIGINT SIGTERM EXIT
@@ -52,6 +56,9 @@ for i in {1..30}; do
     fi
     sleep 0.2
 done
+
+XDISPLAY=$(ls -t /tmp/.X11-unix/ | head -1)
+echo "WAYLAND_DISPLAY=$NESTED_DISPLAY DISPLAY=:$XDISPLAY" > /tmp/sway-vnc.env
 
 # Find Sway's exact IPC socket for this PID so klicker.py can toggle DPMS on/off
 HEADLESS_SWAYSOCK="$XDG_RUNTIME_DIR/sway-ipc.$(id -u).${SWAY_PID}.sock"

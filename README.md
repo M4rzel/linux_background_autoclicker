@@ -21,6 +21,12 @@ Replace `APP_NAME` with your target application, you might need to experiment wi
 ./start.sh APP_NAME
 ```
 
+For Steam Games:
+```bash
+./start.sh "steam -applaunch <APP_ID>"
+```
+and put `/path/to/sway-gamescope-wrapper.sh %command%` in your steam Launch options for the game
+
 as an example I got Firefox working like this: (I created a new Profile here that is seperate from my regular firefox)
 ```bash
 ./start.sh "firefox --new-instance --profile ~/firefox_isolated_profile"
