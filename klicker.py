@@ -11,8 +11,8 @@ import time
 import curses
 
 # --- CONFIGURATION ---
-CLICK_INTERVAL = 0.1        # Pause between full click cycles in seconds
-MOVE_DELAY = 0           # put 0.002 for 2ms pause after moving cursor 
+CLICK_INTERVAL = 0.01        # Pause between full click cycles in seconds
+MOVE_DELAY = 0.02           # put 0.002 for 2ms pause after moving cursor 
 AUTO_LOAD_ON_STARTUP = False  # Automatically load save.ini when script starts
 OPEN_VIEWER_ON_START = True  # Set to False to start with virtual monitor already powered off
 

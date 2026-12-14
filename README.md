@@ -13,8 +13,6 @@ sudo pacman -S sway wayvnc tigervnc slurp
 
 ## Usage
 
-> **GPU Problems:** If `/dev/dri/renderD128` fails in the log, remove the `WLR_RENDER_DRM_DEVICE=/dev/dri/renderD128 \` line from your script and add `LIBGL_ALWAYS_SOFTWARE=1` inside the `exec env ...` line instead. You could also try `/dev/dri/renderD129` if available.
-
 ### 1. Start the background environment
 Replace `APP_NAME` with your target application, you might need to experiment with the start options:
 ```bash
@@ -64,12 +62,9 @@ OPEN_VIEWER_ON_START = True  # Set to False to start with virtual monitor alread
 
 ## Tips
 
-Adding the following options to your Sway config (in the `start.sh`) can help improve compatibility and window sizing for certain apps:
+Some games dont work well when starting it directly through `steam -applaunch`, in that case start the script with a dummy argument, for example `./start.sh "sleep 10"` and then start the game through the Steamlauncher by hand.
 
-```swayconfig
-# Disableing XWayland
-xwayland disable
-
-# Force specific apps to launch in fullscreen (e.g., Firefox)
-for_window [app_id="firefox"] fullscreen enable
+alternatively you can also try it like this:
+```bash
+./start.sh "sleep 2 && steam -applaunch <APP_ID>"
 ```
